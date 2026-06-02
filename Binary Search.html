@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binary Search Lab — Iteratif vs Rekursif</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#07080c;
+  --s1:#0e0f15;
+  --s2:#14151e;
+  --s3:#1b1c27;
+  --s4:#22232f;
+  --b1:rgba(255,255,255,0.05);
+  --b2:rgba(255,255,255,0.10);
+  --b3:rgba(255,255,255,0.18);
+  --text:#e2e4f0;
+  --muted:#656880;
+  --dim:#3a3c50;
+  --iter:#00e5a0;
+  --iter-bg:rgba(0,229,160,0.07);
+  --iter-bd:rgba(0,229,160,0.22);
+  --rec:#ff6b6b;
+  --rec-bg:rgba(255,107,107,0.07);
+  --rec-bd:rgba(255,107,107,0.22);
+  --acc:#7c9dff;
+  --acc-bg:rgba(124,157,255,0.08);
+  --acc-bd:rgba(124,157,255,0.25);
+  --gold:#ffc85a;
+  --gold-bg:rgba(255,200,90,0.10);
+  --mono:'IBM Plex Mono',monospace;
+  --head:'Syne',sans-serif;
+  --body:'DM Sans',sans-serif;
+  --r:10px;--r2:16px;
+}
+
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:hidden;}
+
+body::before{content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:0;opacity:.6;}
+
+/* HERO */
+.hero{position:relative;padding:4rem 2rem 3rem;text-align:center;z-index:1;border-bottom:1px solid var(--b1);}
+.hero::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  width:600px;height:1px;background:linear-gradient(90deg,transparent,var(--acc),transparent);}
+.hero-label{font-family:var(--mono);font-size:.7rem;letter-spacing:3px;color:var(--muted);
+  text-transform:uppercase;margin-bottom:1.2rem;display:inline-flex;align-items:center;gap:8px;}
+.hero-label::before,.hero-label::after{content:'';display:inline-block;width:24px;height:1px;background:var(--dim);}
+.hero h1{font-family:var(--head);font-size:clamp(2rem,5vw,3.4rem);font-weight:800;line-height:1.1;letter-spacing:-1px;}
+.hero h1 .iter-word{color:var(--iter);}
+.hero h1 .rec-word{color:var(--rec);}
+.hero p{margin-top:1rem;color:var(--muted);font-size:.95rem;font-weight:300;
+  max-width:560px;margin-left:auto;margin-right:auto;line-height:1.7;}
+
+/* LAYOUT */
+.page{max-width:1100px;margin:0 auto;padding:2rem 1.5rem 5rem;position:relative;z-index:1;}
+
+/* SECTION HEADER */
+.sec-hd{display:flex;align-items:center;gap:12px;margin-bottom:1.4rem;}
+.sec-num{font-family:var(--mono);font-size:.7rem;color:var(--acc);
+  background:var(--acc-bg);border:1px solid var(--acc-bd);border-radius:4px;padding:2px 7px;flex-shrink:0;}
+.sec-hd h2{font-family:var(--head);font-size:1.05rem;font-weight:700;color:var(--text);}
+.sec-hd::after{content:'';flex:1;height:1px;background:var(--b1);}
+
+/* CARD */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:var(--r2);
+  padding:1.5rem 1.8rem;margin-bottom:1.2rem;position:relative;overflow:hidden;}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--b3),transparent);pointer-events:none;}
+
+/* UPLOAD GRID */
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:580px){.upload-grid{grid-template-columns:1fr;}}
+.upload-slot{border:1.5px dashed var(--b2);border-radius:var(--r);padding:1.6rem 1rem;
+  text-align:center;cursor:pointer;transition:all .2s;position:relative;
+  display:flex;flex-direction:column;align-items:center;gap:8px;}
+.upload-slot:hover{border-color:var(--acc);background:var(--acc-bg);}
+.upload-slot.loaded{border-color:var(--iter-bd);border-style:solid;background:var(--iter-bg);}
+.upload-slot input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.slot-icon{font-size:2rem;}
+.slot-label{font-family:var(--mono);font-size:.75rem;color:var(--muted);letter-spacing:.5px;}
+.slot-loaded{font-family:var(--mono);font-size:.72rem;color:var(--iter);font-weight:600;}
+.slot-count{font-size:.7rem;color:var(--muted);}
+
+/* MANUAL INPUT */
+.manual-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;margin-top:1rem;}
+@media(max-width:500px){.manual-row{grid-template-columns:1fr;}}
+.field label{display:block;font-family:var(--mono);font-size:.7rem;color:var(--muted);
+  letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px;}
+input[type=number]{width:100%;background:var(--s2);border:1px solid var(--b2);border-radius:8px;
+  padding:9px 13px;color:var(--text);font-size:.9rem;font-family:var(--body);outline:none;transition:border-color .2s;}
+input:focus{border-color:var(--acc);}
+input[type=range]{padding:4px 0;accent-color:var(--acc);cursor:pointer;}
+
+/* BUTTONS */
+.btn{border:none;border-radius:8px;padding:10px 22px;font-size:.88rem;font-weight:500;
+  cursor:pointer;transition:all .15s;white-space:nowrap;font-family:var(--body);}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--acc);color:#0a0b10;font-weight:700;}
+.btn-primary:hover{filter:brightness(1.1);}
+.btn-primary:disabled{opacity:.3;cursor:not-allowed;}
+.btn-ghost{background:var(--s3);border:1px solid var(--b2);color:var(--muted);}
+.btn-ghost:hover{border-color:var(--b3);color:var(--text);}
+.btn-iter{background:var(--iter-bg);border:1px solid var(--iter-bd);color:var(--iter);font-size:.78rem;padding:6px 13px;}
+.btn-rec{background:var(--rec-bg);border:1px solid var(--rec-bd);color:var(--rec);font-size:.78rem;padding:6px 13px;}
+
+.action-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:1rem;}
+
+/* DATASET LIST */
+.ds-list{margin-top:1rem;display:flex;flex-direction:column;gap:8px;}
+.ds-row{display:flex;align-items:center;gap:12px;background:var(--s2);
+  border:1px solid var(--b1);border-radius:8px;padding:10px 14px;font-size:.82rem;}
+.ds-row .ds-name{font-family:var(--mono);color:var(--acc);flex-shrink:0;min-width:110px;}
+.ds-row .ds-n{font-family:var(--mono);color:var(--muted);flex:1;}
+.ds-status{font-size:.72rem;padding:3px 9px;border-radius:20px;}
+.ds-ok{background:var(--iter-bg);color:var(--iter);border:1px solid var(--iter-bd);}
+.ds-del{background:none;border:none;color:var(--dim);cursor:pointer;font-size:1rem;
+  margin-left:auto;transition:color .15s;}
+.ds-del:hover{color:var(--rec);}
+
+/* PROGRESS */
+.prog-wrap{display:none;margin-top:1rem;}
+.prog-bg{background:var(--s3);border-radius:4px;height:4px;overflow:hidden;}
+.prog-fill{height:100%;border-radius:4px;
+  background:linear-gradient(90deg,var(--acc),var(--iter));width:0%;transition:width .1s;}
+.prog-info{display:flex;justify-content:space-between;font-size:.72rem;
+  color:var(--muted);font-family:var(--mono);margin-top:.4rem;}
+
+/* SEARCH CONTROLS */
+.target-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;}
+@media(max-width:500px){.target-row{grid-template-columns:1fr;}}
+
+/* STATS */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:580px){.stats-grid{grid-template-columns:1fr;}}
+.stat-card{border-radius:var(--r);padding:1.2rem 1.4rem;}
+.stat-card.iter{background:var(--iter-bg);border:1px solid var(--iter-bd);}
+.stat-card.rec{background:var(--rec-bg);border:1px solid var(--rec-bd);}
+.stat-card h3{font-family:var(--head);font-size:.78rem;text-transform:uppercase;
+  letter-spacing:1.5px;margin-bottom:1rem;}
+.stat-card.iter h3{color:var(--iter);}
+.stat-card.rec h3{color:var(--rec);}
+.stat-row{display:flex;justify-content:space-between;align-items:center;
+  padding:5px 0;border-bottom:1px solid var(--b1);font-size:.82rem;}
+.stat-row:last-child{border-bottom:none;}
+.stat-row .lbl{color:var(--muted);}
+.stat-row .val{font-family:var(--mono);font-weight:600;}
+.stat-card.iter .val{color:var(--iter);}
+.stat-card.rec .val{color:var(--rec);}
+.found-badge{display:inline-block;font-family:var(--mono);font-size:.7rem;font-weight:700;
+  padding:3px 10px;border-radius:20px;margin-top:.8rem;}
+.fb-yes{background:var(--gold-bg);color:var(--gold);border:1px solid rgba(255,200,90,.3);}
+.fb-no{background:var(--rec-bg);color:var(--rec);border:1px solid var(--rec-bd);}
+
+/* CHARTS */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:1.2rem;}
+@media(max-width:680px){.chart-grid{grid-template-columns:1fr;}}
+.chart-box{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);padding:1.2rem;}
+.chart-box h4{font-family:var(--head);font-size:.8rem;font-weight:700;color:var(--text);
+  margin-bottom:1rem;text-transform:uppercase;letter-spacing:.8px;}
+.chart-box canvas{max-height:220px;}
+
+/* MULTI CHART */
+.big-chart{background:var(--s2);border:1px solid var(--b1);border-radius:var(--r);
+  padding:1.4rem 1.6rem;margin-top:1.2rem;}
+.big-chart h4{font-family:var(--head);font-size:.85rem;font-weight:700;color:var(--text);
+  margin-bottom:1rem;text-transform:uppercase;letter-spacing:.8px;}
+.big-chart canvas{max-height:280px;}
+
+/* LOG */
+.log-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:1rem;}
+@media(max-width:580px){.log-grid{grid-template-columns:1fr;}}
+.log-head{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:.5rem;}
+.log-head.li{color:var(--iter);}
+.log-head.lr{color:var(--rec);}
+.log-box{background:var(--bg);border:1px solid var(--b1);border-radius:8px;
+  padding:.8rem 1rem;font-family:var(--mono);font-size:.72rem;color:var(--muted);
+  max-height:180px;overflow-y:auto;line-height:1.8;white-space:pre-wrap;}
+.ls{color:var(--acc);}
+.lf{color:var(--gold);font-weight:700;}
+.ln{color:var(--rec);}
+
+/* COMPLEXITY TABLE */
+.cx-table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:.8rem;}
+.cx-table th{background:var(--s3);color:var(--muted);font-family:var(--mono);
+  font-size:.7rem;font-weight:500;padding:8px 14px;text-align:left;
+  border-bottom:1px solid var(--b2);letter-spacing:.5px;}
+.cx-table td{padding:9px 14px;border-bottom:1px solid var(--b1);color:var(--text);}
+.cx-table tr:last-child td{border-bottom:none;}
+.cx-table tr:hover td{background:var(--s2);}
+.cx-table .iter-cell{color:var(--iter);font-family:var(--mono);font-weight:600;}
+.cx-table .rec-cell{color:var(--rec);font-family:var(--mono);font-weight:600;}
+.cx-table .win{color:var(--gold);}
+
+/* ANALYSIS */
+.analysis-title{font-family:var(--head);font-size:1rem;font-weight:700;margin-bottom:.8rem;color:var(--text);}
+.analysis-body{font-size:.88rem;line-height:1.8;color:var(--muted);}
+.analysis-body strong{color:var(--text);}
+.analysis-body .hi{color:var(--acc);}
+.analysis-body .iter-hl{color:var(--iter);}
+.analysis-body .rec-hl{color:var(--rec);}
+
+/* SUMMARY BOXES */
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:1rem;}
+@media(max-width:540px){.summary-grid{grid-template-columns:1fr;}}
+.sum-box{border-radius:var(--r);padding:1.1rem 1.3rem;text-align:center;}
+.sum-box.winner{background:var(--gold-bg);border:1px solid rgba(255,200,90,.3);}
+.sum-box.loser{background:var(--s2);border:1px solid var(--b2);}
+.sum-box .sum-label{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;
+  letter-spacing:1px;color:var(--muted);margin-bottom:.4rem;}
+.sum-box .sum-winner{font-family:var(--head);font-size:1.3rem;font-weight:800;color:var(--gold);}
+.sum-box .sum-detail{font-size:.78rem;color:var(--muted);margin-top:.3rem;}
+
+.conclusion{margin-top:1.2rem;padding:1rem 1.4rem;border-radius:var(--r);
+  background:linear-gradient(135deg,rgba(124,157,255,0.08),rgba(0,229,160,0.06));
+  border:1px solid var(--acc-bd);}
+.conclusion p{font-size:.88rem;line-height:1.8;color:var(--text);}
+.conclusion p strong{color:var(--acc);}
+
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--s2);}
+::-webkit-scrollbar-thumb{background:var(--s4);border-radius:10px;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.fade-up{animation:fadeUp .35s ease both;}
+
+#results-section{display:none;}
+#multi-chart-section{display:none;}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-label">Struktur Data &amp; Algoritma</div>
+  <h1>Binary Search<br><span class="iter-word">Iteratif</span> <span style="color:var(--dim)">vs</span> <span class="rec-word">Rekursif</span></h1>
+  <p>Analisis perbandingan waktu eksekusi dan penggunaan memori secara interaktif. Upload CSV atau masukkan data manual.</p>
+</div>
+
+<div class="page">
+
+<!-- ══ SECTION 1 — DATASET ══ -->
+<div class="sec-hd">
+  <span class="sec-num">01</span>
+  <h2>Dataset</h2>
+</div>
+
+<div class="card">
+  <p style="font-size:.83rem;color:var(--muted);margin-bottom:1.2rem;">
+    Upload maksimal 2 file CSV (kolom <code style="color:var(--acc)">ID</code> dan <code style="color:var(--acc)">Nilai</code>), atau tambahkan data secara manual.
+  </p>
+
+  <div class="upload-grid">
+    <div class="upload-slot" id="slot-0">
+      <input type="file" accept=".csv" onchange="handleUpload(0,this)">
+      <span class="slot-icon">📄</span>
+      <div class="slot-label">CSV #1</div>
+      <div class="slot-count">klik atau drag file di sini</div>
+    </div>
+    <div class="upload-slot" id="slot-1">
+      <input type="file" accept=".csv" onchange="handleUpload(1,this)">
+      <span class="slot-icon">📄</span>
+      <div class="slot-label">CSV #2</div>
+      <div class="slot-count">klik atau drag file di sini</div>
+    </div>
+  </div>
+
+  <div class="prog-wrap" id="prog-wrap">
+    <div class="prog-bg"><div class="prog-fill" id="prog-fill"></div></div>
+    <div class="prog-info"><span id="prog-text">Memproses...</span><span id="prog-pct">0%</span></div>
+  </div>
+
+  <!-- Manual input -->
+  <div style="margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--b1);">
+    <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.6rem;">+ Tambah Data Manual</div>
+    <div class="manual-row">
+      <div class="field">
+        <label>Jumlah Data</label>
+        <input type="number" id="manual-n" placeholder="Contoh: 1000000" min="10">
+      </div>
+      <button class="btn btn-ghost" onclick="addManualData()">Generate</button>
+    </div>
+  </div>
+
+  <div class="ds-list" id="ds-list"></div>
+</div>
+
+<!-- ══ SECTION 2 — PENCARIAN ══ -->
+<div class="sec-hd" style="margin-top:2rem;">
+  <span class="sec-num">02</span>
+  <h2>Pencarian</h2>
+</div>
+
+<div class="card">
+  <div class="target-row">
+    <div class="field">
+      <label>Nilai Target yang Dicari</label>
+      <input type="number" id="target-input" placeholder="Masukkan angka target..." disabled>
+    </div>
+    <button class="btn btn-primary" id="btn-run" onclick="runAll()" disabled>▶ Jalankan</button>
+  </div>
+
+  <div class="action-row">
+    <button class="btn btn-iter" id="btn-exist"  onclick="pickExist()"      disabled>✓ Target Ada</button>
+    <button class="btn btn-rec"  id="btn-noex"   onclick="pickNotExist()"   disabled>✗ Target Tidak Ada</button>
+    <button class="btn btn-ghost" style="font-size:.78rem;padding:6px 13px;" id="btn-first" onclick="pickEdge('first')" disabled>⊢ Pertama</button>
+    <button class="btn btn-ghost" style="font-size:.78rem;padding:6px 13px;" id="btn-last"  onclick="pickEdge('last')"  disabled>⊣ Terakhir</button>
+    <button class="btn btn-ghost" style="font-size:.78rem;padding:6px 13px;" id="btn-mid"   onclick="pickEdge('mid')"   disabled>⊙ Tengah</button>
+  </div>
+
+  <div id="no-data-hint" style="text-align:center;color:var(--dim);font-size:.83rem;padding:1.2rem 0;">
+    ← Tambah dataset terlebih dahulu
+  </div>
+</div>
+
+<!-- ══ SECTION 3 — HASIL ══ -->
+<div id="results-section">
+  <div class="sec-hd" style="margin-top:2rem;">
+    <span class="sec-num">03</span>
+    <h2>Hasil Pencarian</h2>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem;" id="ds-tabs"></div>
+
+  <div class="card">
+    <div class="stats-grid">
+      <div class="stat-card iter">
+        <h3>🔁 Iteratif</h3>
+        <div class="stat-row"><span class="lbl">Dataset</span><span class="val" id="i-ds">-</span></div>
+        <div class="stat-row"><span class="lbl">Target</span><span class="val" id="i-target">-</span></div>
+        <div class="stat-row"><span class="lbl">Indeks Ditemukan</span><span class="val" id="i-idx">-</span></div>
+        <div class="stat-row"><span class="lbl">ID Asli</span><span class="val" id="i-id">-</span></div>
+        <div class="stat-row"><span class="lbl">Jumlah Langkah</span><span class="val" id="i-steps">-</span></div>
+        <div class="stat-row"><span class="lbl">Waktu (avg)</span><span class="val" id="i-time">-</span></div>
+        <div class="stat-row"><span class="lbl">Memori Stack</span><span class="val" id="i-mem">-</span></div>
+        <div id="i-badge"></div>
+      </div>
+      <div class="stat-card rec">
+        <h3>🔄 Rekursif</h3>
+        <div class="stat-row"><span class="lbl">Dataset</span><span class="val" id="r-ds">-</span></div>
+        <div class="stat-row"><span class="lbl">Target</span><span class="val" id="r-target">-</span></div>
+        <div class="stat-row"><span class="lbl">Indeks Ditemukan</span><span class="val" id="r-idx">-</span></div>
+        <div class="stat-row"><span class="lbl">ID Asli</span><span class="val" id="r-id">-</span></div>
+        <div class="stat-row"><span class="lbl">Jumlah Langkah</span><span class="val" id="r-steps">-</span></div>
+        <div class="stat-row"><span class="lbl">Waktu (avg)</span><span class="val" id="r-time">-</span></div>
+        <div class="stat-row"><span class="lbl">Kedalaman Rekursi</span><span class="val" id="r-depth">-</span></div>
+        <div id="r-badge"></div>
+      </div>
+    </div>
+
+    <!-- 3 grafik: waktu, memori, langkah -->
+    <div class="chart-grid">
+      <div class="chart-box">
+        <h4>⏱ Waktu Eksekusi</h4>
+        <canvas id="chart-time"></canvas>
+      </div>
+      <div class="chart-box">
+        <h4>🧠 Memori Stack</h4>
+        <canvas id="chart-mem"></canvas>
+      </div>
+    </div>
+    <div style="margin-top:14px;">
+      <div class="chart-box">
+        <h4>🔢 Jumlah Langkah</h4>
+        <canvas id="chart-steps"></canvas>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div style="margin-top:1rem;">
+      <div style="font-family:var(--mono);font-size:.7rem;color:var(--dim);margin-bottom:.5rem;">LOG LANGKAH</div>
+      <div class="log-grid">
+        <div>
+          <div class="log-head li">Iteratif</div>
+          <div class="log-box" id="log-i"></div>
+        </div>
+        <div>
+          <div class="log-head lr">Rekursif</div>
+          <div class="log-box" id="log-r"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SECTION 4 — MULTI DATASET ══ -->
+<div id="multi-chart-section">
+  <div class="sec-hd" style="margin-top:2rem;">
+    <span class="sec-num">04</span>
+    <h2>Perbandingan Lintas Dataset</h2>
+  </div>
+  <div class="card">
+    <p style="font-size:.83rem;color:var(--muted);margin-bottom:.5rem;">Perbandingan performa kedua dataset yang diupload.</p>
+    <div class="big-chart">
+      <h4>⏱ Waktu Eksekusi vs Ukuran Data</h4>
+      <canvas id="chart-multi-time"></canvas>
+    </div>
+    <div class="big-chart" style="margin-top:1rem;">
+      <h4>🧠 Penggunaan Memori vs Ukuran Data</h4>
+      <canvas id="chart-multi-mem"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SECTION 5 — ANALISA & KESIMPULAN ══ -->
+<div class="sec-hd" style="margin-top:2rem;">
+  <span class="sec-num">05</span>
+  <h2>Analisa &amp; Kesimpulan</h2>
+</div>
+
+<div class="card">
+  <div class="analysis-title">Kompleksitas Algoritmik</div>
+  <table class="cx-table">
+    <thead>
+      <tr><th>Aspek</th><th>Iteratif</th><th>Rekursif</th><th>Keterangan</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Waktu</td><td class="iter-cell" id="tbl-i-time">-</td><td class="rec-cell" id="tbl-r-time">-</td><td style="color:var(--muted)">Dihitung dari data asli</td></tr>
+      <tr><td>Memori Stack</td><td class="iter-cell win" id="tbl-i-mem">-</td><td class="rec-cell" id="tbl-r-mem">-</td><td class="win" id="tbl-mem-note">✓ Iteratif lebih hemat</td></tr>
+      <tr><td>Risiko Stack Overflow</td><td class="iter-cell win">Tidak ada</td><td class="rec-cell">Ada (n sangat besar)</td><td class="win">✓ Iteratif lebih aman</td></tr>
+    </tbody>
+  </table>
+
+  <!-- Summary boxes -->
+  <div style="margin-top:1.5rem;">
+    <div class="analysis-title">Analisa Hasil Pengujian</div>
+    <div class="summary-grid" id="summary-grid">
+      <div style="text-align:center;padding:2rem;color:var(--dim);font-size:.83rem;grid-column:1/-1;">
+        Jalankan pencarian terlebih dahulu untuk melihat analisa.
+      </div>
+    </div>
+  </div>
+
+  <div class="conclusion" id="conclusion-box" style="display:none;">
+    <p id="conclusion-text"></p>
+  </div>
+</div>
+
+</div><!-- /page -->
+
+<script>
+let datasets = [];
+let benchHistory = [];
+let charts = {};
+let activeDs = 0;
+
+// ── CSV UPLOAD ──
+function handleUpload(slotIdx, input) {
+  if (datasets.filter(d=>d.slotIdx!==undefined).length >= 2 &&
+      !datasets.find(d=>d.slotIdx===slotIdx)) {
+    alert('Maksimal 2 file CSV'); return;
+  }
+  const file = input.files[0]; if(!file) return;
+  showProg(true); setProg(0,'Membaca file...');
+  const reader = new FileReader();
+  reader.onprogress = e => { if(e.lengthComputable) setProg(e.loaded/e.total*45,'Membaca...'); };
+  reader.onload = e => {
+    setProg(55,'Parsing CSV...');
+    setTimeout(()=>{
+      const data = parseCSV(e.target.result);
+      setProg(85,'Mengurutkan...');
+      setTimeout(()=>{
+        data.sort((a,b)=>a.val-b.val);
+        // replace if same slot
+        const existing = datasets.findIndex(d=>d.slotIdx===slotIdx);
+        const entry = {name:file.name.replace('.csv',''), data, n:data.length, slotIdx};
+        if(existing>=0) datasets[existing]=entry; else datasets.push(entry);
+        updateSlotUI(slotIdx, entry.name, data.length);
+        setProg(100,'Selesai!');
+        setTimeout(()=>{ showProg(false); renderDsList(); enableControls(); },400);
+      },20);
+    },20);
+  };
+  reader.readAsText(file);
+}
+
+function parseCSV(text) {
+  const lines = text.split('\n');
+  const data = [];
+  for(let i=1;i<lines.length;i++){
+    const l=lines[i].trim(); if(!l) continue;
+    const p=l.split(',');
+    const id=parseInt(p[0]),val=parseInt(p[1]);
+    if(!isNaN(id)&&!isNaN(val)) data.push({id,val});
+  }
+  return data;
+}
+
+function addManualData() {
+  const n = parseInt(document.getElementById('manual-n').value);
+  if(!n||n<10){alert('Minimal 10 data');return;}
+  showProg(true); setProg(10,'Generating...');
+  setTimeout(()=>{
+    const pool=n*10, used=new Set(), data=[];
+    for(let i=0;i<n;i++){
+      let v; do{v=Math.floor(Math.random()*pool)+1;}while(used.has(v));
+      used.add(v); data.push({id:i+1,val:v});
+    }
+    setProg(70,'Mengurutkan...'); setTimeout(()=>{
+      data.sort((a,b)=>a.val-b.val);
+      datasets.push({name:`Manual-${n.toLocaleString()}`,data,n});
+      setProg(100,'Selesai!');
+      setTimeout(()=>{ showProg(false); renderDsList(); enableControls(); },300);
+    },20);
+  },20);
+}
+
+function updateSlotUI(idx, name, count) {
+  const slot = document.getElementById('slot-'+idx); if(!slot) return;
+  slot.classList.add('loaded');
+  slot.querySelector('.slot-label').textContent = name;
+  slot.querySelector('.slot-icon').textContent = '✅';
+  slot.querySelector('.slot-count').textContent = count.toLocaleString()+' data';
+}
+
+function renderDsList() {
+  document.getElementById('ds-list').innerHTML = datasets.map((d,i)=>`
+    <div class="ds-row">
+      <span class="ds-name">${d.name}</span>
+      <span class="ds-n">${d.n.toLocaleString()} data</span>
+      <span class="ds-n" style="font-size:.72rem;">min:${d.data[0].val.toLocaleString()} max:${d.data[d.n-1].val.toLocaleString()}</span>
+      <span class="ds-status ds-ok">Siap</span>
+      <button class="ds-del" onclick="removeDs(${i})">✕</button>
+    </div>`).join('');
+}
+
+function removeDs(i) {
+  datasets.splice(i,1);
+  renderDsList();
+  if(!datasets.length) disableControls();
+}
+
+// ── PROGRESS ──
+function showProg(v){document.getElementById('prog-wrap').style.display=v?'block':'none';}
+function setProg(p,t){
+  document.getElementById('prog-fill').style.width=p+'%';
+  document.getElementById('prog-text').textContent=t;
+  document.getElementById('prog-pct').textContent=p+'%';
+}
+
+// ── CONTROLS ──
+function enableControls(){
+  ['target-input','btn-run','btn-exist','btn-noex','btn-first','btn-last','btn-mid']
+    .forEach(id=>{const e=document.getElementById(id);if(e)e.disabled=false;});
+  document.getElementById('no-data-hint').style.display='none';
+}
+function disableControls(){
+  ['target-input','btn-run','btn-exist','btn-noex','btn-first','btn-last','btn-mid']
+    .forEach(id=>{const e=document.getElementById(id);if(e)e.disabled=true;});
+  document.getElementById('no-data-hint').style.display='block';
+}
+
+function activeData(){ return datasets[activeDs]?.data||[]; }
+function pickExist(){ const d=activeData(); if(!d.length)return; document.getElementById('target-input').value=d[Math.floor(Math.random()*d.length)].val; }
+function pickNotExist(){
+  const d=activeData(); if(!d.length)return;
+  const vals=new Set(d.map(x=>x.val)), max=d[d.length-1].val;
+  let t; do{t=Math.floor(Math.random()*max*1.1)+1;}while(vals.has(t));
+  document.getElementById('target-input').value=t;
+}
+function pickEdge(e){
+  const d=activeData(); if(!d.length)return;
+  if(e==='first') document.getElementById('target-input').value=d[0].val;
+  else if(e==='last') document.getElementById('target-input').value=d[d.length-1].val;
+  else document.getElementById('target-input').value=d[Math.floor(d.length/2)].val;
+}
+
+// ── ALGORITHMS ──
+function bsIter(arr,target){
+  let lo=0,hi=arr.length-1,steps=0; const log=[];
+  while(lo<=hi){
+    steps++; const mid=(lo+hi)>>1;
+    log.push({step:steps,lo,mid,hi,val:arr[mid].val});
+    if(arr[mid].val===target) return{idx:mid,steps,log,id:arr[mid].id};
+    else if(arr[mid].val<target) lo=mid+1; else hi=mid-1;
+  }
+  return{idx:-1,steps,log,id:null};
+}
+
+function bsRec(arr,target,lo,hi,steps,log,depth){
+  if(lo===undefined){lo=0;hi=arr.length-1;steps=0;log=[];depth=0;}
+  if(lo>hi) return{idx:-1,steps,log,maxDepth:depth,id:null};
+  steps++;depth++; const mid=(lo+hi)>>1;
+  log.push({step:steps,lo,mid,hi,val:arr[mid].val,depth});
+  if(arr[mid].val===target) return{idx:mid,steps,log,maxDepth:depth,id:arr[mid].id};
+  else if(arr[mid].val<target) return bsRec(arr,target,mid+1,hi,steps,log,depth);
+  else return bsRec(arr,target,lo,mid-1,steps,log,depth);
+}
+
+// ── RUN ──
+function runAll(){
+  if(!datasets.length) return;
+  const target=parseInt(document.getElementById('target-input').value);
+  if(isNaN(target)){alert('Masukkan nilai target');return;}
+  const REPS=200;
+
+  benchHistory=[];
+  datasets.forEach(ds=>{
+    const arr=ds.data;
+    const t0=performance.now();
+    for(let i=0;i<REPS;i++) bsIter(arr,target);
+    const t1=performance.now();
+    const iRes=bsIter(arr,target);
+    const iTime=(t1-t0)/REPS*1000;
+
+    const t2=performance.now();
+    for(let i=0;i<REPS;i++) bsRec(arr,target);
+    const t3=performance.now();
+    const rRes=bsRec(arr,target);
+    const rTime=(t3-t2)/REPS*1000;
+
+    const iMem=40;
+    const rMem=56*(rRes.maxDepth||rRes.steps);
+    benchHistory.push({name:ds.name,n:ds.n,iTime,rTime,iMem,rMem,iRes,rRes,target});
+  });
+
+  activeDs=0;
+  renderTabs();
+  showResult(0);
+  document.getElementById('results-section').style.display='block';
+  document.getElementById('results-section').classList.add('fade-up');
+
+  if(benchHistory.length>1){
+    document.getElementById('multi-chart-section').style.display='block';
+    renderMultiCharts();
+  }
+
+  renderAnalysis();
+  document.getElementById('results-section').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function renderTabs(){
+  document.getElementById('ds-tabs').innerHTML=benchHistory.map((b,i)=>`
+    <button class="btn ${i===activeDs?'btn-primary':'btn-ghost'}"
+      style="font-size:.78rem;padding:6px 14px;" onclick="switchTab(${i})">${b.name}</button>
+  `).join('');
+}
+
+function switchTab(i){ activeDs=i; renderTabs(); showResult(i); }
+
+function showResult(i){
+  const b=benchHistory[i];
+  const {iRes,rRes,n,name,iTime,rTime,iMem,rMem}=b;
+  const badge=((idx,id)=>idx>=0
+    ?`<span class="found-badge fb-yes">✓ Ditemukan — ID: ${id?.toLocaleString()??'-'}</span>`
+    :`<span class="found-badge fb-no">✗ Tidak Ditemukan</span>`);
+
+  document.getElementById('i-ds').textContent=name;
+  document.getElementById('r-ds').textContent=name;
+  document.getElementById('i-target').textContent=b.target.toLocaleString();
+  document.getElementById('r-target').textContent=b.target.toLocaleString();
+  document.getElementById('i-idx').textContent=iRes.idx>=0?iRes.idx.toLocaleString():'-';
+  document.getElementById('r-idx').textContent=rRes.idx>=0?rRes.idx.toLocaleString():'-';
+  document.getElementById('i-id').textContent=iRes.id?iRes.id.toLocaleString():'-';
+  document.getElementById('r-id').textContent=rRes.id?rRes.id.toLocaleString():'-';
+  document.getElementById('i-steps').textContent=iRes.steps;
+  document.getElementById('r-steps').textContent=rRes.steps;
+  document.getElementById('i-time').textContent=iTime.toFixed(3)+' μs';
+  document.getElementById('r-time').textContent=rTime.toFixed(3)+' μs';
+  document.getElementById('i-mem').textContent=`${iMem} bytes (tetap)`;
+  document.getElementById('r-depth').textContent=`${rRes.maxDepth||rRes.steps} frame`;
+  document.getElementById('i-badge').innerHTML=badge(iRes.idx,iRes.id);
+  document.getElementById('r-badge').innerHTML=badge(rRes.idx,rRes.id);
+  document.getElementById('log-i').innerHTML=fmtLog(iRes.log,b.target);
+  document.getElementById('log-r').innerHTML=fmtLog(rRes.log,b.target);
+  renderSingleCharts(b);
+}
+
+// ── CHARTS ──
+const C={
+  iter:'rgba(0,229,160,0.85)',iterBg:'rgba(0,229,160,0.15)',
+  rec:'rgba(255,107,107,0.85)',recBg:'rgba(255,107,107,0.15)',
+  grid:'rgba(255,255,255,0.05)',text:'#656880',
+};
+const baseOpts=(xLabel,yLabel)=>({
+  responsive:true,maintainAspectRatio:true,
+  plugins:{legend:{labels:{color:C.text,font:{size:11,family:'IBM Plex Mono'}}}},
+  scales:{
+    x:{ticks:{color:C.text,font:{size:10}},grid:{color:C.grid},title:{display:!!xLabel,text:xLabel,color:C.text,font:{size:10}}},
+    y:{ticks:{color:C.text,font:{size:10}},grid:{color:C.grid},title:{display:!!yLabel,text:yLabel,color:C.text,font:{size:10}}}
+  }
+});
+
+function mkChart(id,config){
+  if(charts[id]) charts[id].destroy();
+  charts[id]=new Chart(document.getElementById(id).getContext('2d'),config);
+}
+
+function renderSingleCharts(b){
+  const {iTime,rTime,iMem,rMem,iRes,rRes}=b;
+
+  mkChart('chart-time',{type:'bar',data:{
+    labels:['Iteratif','Rekursif'],
+    datasets:[{label:'Waktu (μs)',data:[+iTime.toFixed(4),+rTime.toFixed(4)],
+      backgroundColor:[C.iterBg,C.recBg],borderColor:[C.iter,C.rec],borderWidth:2,borderRadius:6}]
+  },options:baseOpts('','μs')});
+
+  mkChart('chart-mem',{type:'bar',data:{
+    labels:[`Iteratif (${iMem} bytes)`,`Rekursif (${rMem.toLocaleString()} bytes)`],
+    datasets:[{label:'Memori Stack (bytes)',data:[iMem,rMem],
+      backgroundColor:[C.iterBg,C.recBg],borderColor:[C.iter,C.rec],borderWidth:2,borderRadius:6}]
+  },options:baseOpts('','bytes')});
+
+  mkChart('chart-steps',{type:'bar',data:{
+    labels:['Iteratif','Rekursif'],
+    datasets:[{label:'Jumlah Langkah',data:[iRes.steps,rRes.steps],
+      backgroundColor:[C.iterBg,C.recBg],borderColor:[C.iter,C.rec],borderWidth:2,borderRadius:6}]
+  },options:baseOpts('','Langkah')});
+}
+
+function renderMultiCharts(){
+  const labels=benchHistory.map(b=>b.name);
+
+  // Grafik waktu - line chart
+  mkChart('chart-multi-time',{type:'line',data:{labels,datasets:[
+    {label:'Iteratif',data:benchHistory.map(b=>+b.iTime.toFixed(4)),borderColor:C.iter,backgroundColor:C.iterBg,tension:.4,pointRadius:6,pointBackgroundColor:C.iter,fill:true,borderWidth:2},
+    {label:'Rekursif',data:benchHistory.map(b=>+b.rTime.toFixed(4)),borderColor:C.rec,backgroundColor:C.recBg,tension:.4,pointRadius:6,pointBackgroundColor:C.rec,fill:true,borderWidth:2},
+  ]},options:{
+    responsive:true,maintainAspectRatio:true,
+    plugins:{legend:{labels:{color:C.text,font:{size:11,family:'IBM Plex Mono'}}}},
+    scales:{
+      x:{ticks:{color:C.text,font:{size:10}},grid:{color:C.grid}},
+      y:{ticks:{color:C.text,font:{size:10}},grid:{color:C.grid},beginAtZero:true,
+        title:{display:true,text:'Waktu (us)',color:C.text,font:{size:10}}}
+    }
+  }});
+
+  // Grafik memori - bar chart supaya perbedaan iteratif vs rekursif jelas terlihat
+  mkChart('chart-multi-mem',{type:'bar',data:{
+    labels,
+    datasets:[
+      {label:'Iteratif (bytes tetap)',data:benchHistory.map(b=>b.iMem),borderColor:C.iter,backgroundColor:C.iterBg,borderWidth:2,borderRadius:6},
+      {label:'Rekursif (bytes bertambah)',data:benchHistory.map(b=>b.rMem),borderColor:C.rec,backgroundColor:C.recBg,borderWidth:2,borderRadius:6},
+    ]
+  },options:{
+    responsive:true,maintainAspectRatio:true,
+    plugins:{legend:{labels:{color:C.text,font:{size:11,family:'IBM Plex Mono'}}}},
+    scales:{
+      x:{ticks:{color:C.text,font:{size:10}},grid:{color:C.grid}},
+      y:{ticks:{color:C.text,font:{size:10}},grid:{color:C.grid},beginAtZero:true,
+        title:{display:true,text:'Memori Stack (bytes)',color:C.text,font:{size:10}}}
+    }
+  }});
+}
+
+// ── ANALYSIS ──
+function renderAnalysis(){
+  if(!benchHistory.length) return;
+
+  const b=benchHistory[activeDs];
+  const {iTime,rTime,iMem,rMem}=b;
+
+  // Update tabel kompleksitas dengan angka asli
+  document.getElementById('tbl-i-time').textContent = iTime.toFixed(3)+' μs';
+  document.getElementById('tbl-r-time').textContent = rTime.toFixed(3)+' μs';
+  document.getElementById('tbl-i-mem').textContent  = iMem+' bytes';
+  document.getElementById('tbl-r-mem').textContent  = rMem.toLocaleString()+' bytes';
+  document.getElementById('tbl-mem-note').textContent = `✓ Iteratif hemat ${(rMem-iMem).toLocaleString()} bytes`;
+
+  const timeWinner = iTime<=rTime
+    ? {name:'Iteratif',time:iTime,color:'var(--iter)'}
+    : {name:'Rekursif',time:rTime,color:'var(--rec)'};
+  const timeLoser  = iTime<=rTime
+    ? {name:'Rekursif',time:rTime}
+    : {name:'Iteratif',time:iTime};
+  const memWinner  = {name:'Iteratif',mem:iMem};
+  const memLoser   = {name:'Rekursif',mem:rMem};
+  const timePct    = Math.abs(iTime-rTime)/Math.max(iTime,rTime)*100;
+
+  document.getElementById('summary-grid').innerHTML=`
+    <div class="sum-box winner">
+      <div class="sum-label">⏱ Waktu Lebih Cepat</div>
+      <div class="sum-winner" style="color:${timeWinner.color}">${timeWinner.name}</div>
+      <div class="sum-detail">${timeWinner.time.toFixed(3)} μs vs ${timeLoser.time.toFixed(3)} μs<br>selisih ≈ ${timePct.toFixed(1)}%</div>
+    </div>
+    <div class="sum-box winner">
+      <div class="sum-label">🧠 Memori Lebih Hemat</div>
+      <div class="sum-winner">${memWinner.name}</div>
+      <div class="sum-detail">${memWinner.mem} bytes vs ${memLoser.mem.toLocaleString()} bytes<br>Iteratif selalu ${memWinner.mem} bytes</div>
+    </div>
+  `;
+
+  document.getElementById('conclusion-text').innerHTML=`
+    <strong>Kesimpulan:</strong>
+    Dari hasil pengujian, <strong style="color:${timeWinner.color}">${timeWinner.name}</strong> lebih cepat dengan waktu 
+    <strong>${timeWinner.time.toFixed(3)} μs</strong> dibanding ${timeLoser.name} yang membutuhkan 
+    <strong>${timeLoser.time.toFixed(3)} μs</strong> — selisih sekitar <strong>${timePct.toFixed(1)}%</strong>.
+    Dari sisi memori, <strong style="color:var(--iter)">Iteratif selalu lebih hemat</strong> karena hanya 
+    menggunakan <strong>${iMem} bytes</strong> (tidak berubah berapapun jumlah datanya), sedangkan Rekursif membutuhkan 
+    <strong>${rMem.toLocaleString()} bytes</strong> karena setiap pemanggilan fungsi membuat stack frame baru.
+  `;
+  document.getElementById('conclusion-box').style.display='block';
+}
+
+// ── LOG FORMAT ──
+function fmtLog(log,target){
+  if(!log.length) return '<span style="color:var(--dim)">Kosong</span>';
+  const lines=log.map(l=>{
+    const match=l.val===target;
+    const dir=l.val<target?' → kanan':l.val>target?' → kiri':'';
+    const d=l.depth!==undefined?` d=${l.depth}`:'';
+    return `<span class="${match?'lf':'ls'}">Step ${l.step}${d}:</span> `+
+           `[${l.lo}…${l.hi}] mid=${l.mid} val=${l.val.toLocaleString()}${match?' ✓ FOUND':dir}`;
+  });
+  if(log[log.length-1].val!==target)
+    lines.push('<span class="ln">→ Nilai tidak ditemukan</span>');
+  return lines.join('\n');
+}
+</script>
+</body>
+</html>
